@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Expense Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Authentication View -->
+  <main id="auth-view" class="auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1>Expense Tracker</h1>
+        <p class="muted">Sign in to manage your wallets and transactions.</p>
+      </div>
+
+      <div id="config-warning" class="alert alert-warning hidden"></div>
+      <div id="auth-message" class="alert hidden" role="alert"></div>
+
+      <div class="tab-switch" role="tablist">
+        <button type="button" id="tab-login" class="tab-btn active" role="tab" aria-selected="true">Log In</button>
+        <button type="button" id="tab-signup" class="tab-btn" role="tab" aria-selected="false">Sign Up</button>
+      </div>
+
+      <form id="auth-form" class="stack-form">
+        <div class="form-group">
+          <label for="auth-email">Email</label>
+          <input type="email" id="auth-email" required autocomplete="email" placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="auth-password">Password</label>
+          <input type="password" id="auth-password" required minlength="6" autocomplete="current-password" placeholder="Minimum 6 characters" />
+        </div>
+        <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-full">Log In</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- Authenticated Application View -->
+  <div id="app-view" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-title">Expense Tracker</span>
+        </div>
+        <div class="topbar-actions">
+          <span id="user-email-display" class="user-email"></span>
+          <button type="button" id="logout-btn" class="btn btn-secondary btn-sm">Log Out</button>
+        </div>
+      </div>
+      <nav class="main-nav" aria-label="Primary">
+        <div class="main-nav-inner">
+          <button type="button" class="nav-btn active" data-view="dashboard">Dashboard</button>
+          <button type="button" class="nav-btn" data-view="record">Add Entry</button>
+          <button type="button" class="nav-btn" data-view="wallets">Wallets</button>
+          <button type="button" class="nav-btn" data-view="history">History</button>
+          <button type="button" class="nav-btn" data-view="analytics">Analytics</button>
+        </div>
+      </nav>
+    </header>
+
+    <div class="container">
+      <div id="global-status" class="alert hidden" role="status"></div>
+
+      <!-- DASHBOARD -->
+      <section id="view-dashboard" class="view-section">
+        <div class="section-header">
+          <div>
+            <h2>Dashboard</h2>
+            <p class="muted">Overview of wallet balances and monthly cash flow.</p>
+          </div>
+          <div class="section-controls">
+            <label for="dashboard-month-select" class="sr-only">Select month</label>
+            <select id="dashboard-month-select" class="select-compact"></select>
+            <button type="button" id="quick-expense-btn" class="btn btn-primary btn-sm">Add Expense</button>
+            <button type="button" id="quick-income-btn" class="btn btn-secondary btn-sm">Add Income</button>
+            <button type="button" id="quick-transfer-btn" class="btn btn-secondary btn-sm">Transfer</button>
+          </div>
+        </div>
+
+        <div class="stats-grid stats-grid-3">
+          <div class="stat-card">
+            <span class="stat-label">Total Available Balance</span>
+            <span id="dash-total-balance" class="stat-value">Rs. 0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Cash Balance</span>
+            <span id="dash-cash-balance" class="stat-value">Rs. 0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">eSewa Balance</span>
+            <span id="dash-esewa-balance" class="stat-value">Rs. 0</span>
+          </div>
+        </div>
+
+        <div id="dash-extra-wallets" class="extra-wallets-strip hidden"></div>
+
+        <div class="stats-grid stats-grid-3">
+          <div class="stat-card">
+            <span class="stat-label">Expenses (<span class="dash-period-label">This Month</span>)</span>
+            <span id="dash-month-expenses" class="stat-value text-expense">Rs. 0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Income (<span class="dash-period-label">This Month</span>)</span>
+            <span id="dash-month-income" class="stat-value text-income">Rs. 0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Net Balance (<span class="dash-period-label">This Month</span>)</span>
+            <span id="dash-month-net" class="stat-value">Rs. 0</span>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Monthly Spending</h3>
+              <span class="muted small">Last 6 months</span>
+            </div>
+            <div id="dash-monthly-chart" class="chart-box"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Category Breakdown</h3>
+              <span class="muted small dash-period-label">This Month</span>
+            </div>
+            <div id="dash-category-breakdown" class="breakdown-list"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Recent Transactions</h3>
+            <button type="button" id="view-all-history-btn" class="btn-link">View all</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Description</th>
+                  <th>Category</th>
+                  <th>Wallet</th>
+                  <th class="text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="dash-recent-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADD ENTRY (EXPENSE / INCOME / TRANSFER) -->
+      <section id="view-record" class="view-section hidden">
+        <div class="section-header">
+          <div>
+            <h2>Record Transaction</h2>
+            <p class="muted">Log an expense, record income, or transfer money between wallets.</p>
+          </div>
+        </div>
+
+        <div class="panel form-panel">
+          <div class="subtab-bar" role="tablist">
+            <button type="button" class="subtab-btn active" data-record-tab="expense">Add Expense</button>
+            <button type="button" class="subtab-btn" data-record-tab="income">Add Income</button>
+            <button type="button" class="subtab-btn" data-record-tab="transfer">Transfer</button>
+          </div>
+
+          <div id="record-form-alert" class="alert hidden" role="alert"></div>
+
+          <!-- Expense Form -->
+          <form id="expense-form" class="stack-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="exp-amount">Amount (Rs.)</label>
+                <input type="number" id="exp-amount" step="0.01" min="0.01" required placeholder="0.00" />
+              </div>
+              <div class="form-group">
+                <label for="exp-date">Date</label>
+                <input type="date" id="exp-date" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="exp-description">Description</label>
+              <input type="text" id="exp-description" required placeholder="e.g. Lunch at cafeteria" />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="exp-category">Category</label>
+                <select id="exp-category" required></select>
+              </div>
+              <div class="form-group">
+                <label for="exp-wallet">Payment Wallet</label>
+                <select id="exp-wallet" required></select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="exp-notes">Notes (optional)</label>
+              <textarea id="exp-notes" rows="2" placeholder="Additional details"></textarea>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Save Expense</button>
+            </div>
+          </form>
+
+          <!-- Income Form -->
+          <form id="income-form" class="stack-form hidden">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="inc-amount">Amount (Rs.)</label>
+                <input type="number" id="inc-amount" step="0.01" min="0.01" required placeholder="0.00" />
+              </div>
+              <div class="form-group">
+                <label for="inc-date">Date</label>
+                <input type="date" id="inc-date" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="inc-description">Description / Source</label>
+              <input type="text" id="inc-description" required placeholder="e.g. Monthly allowance, Freelance payment" />
+            </div>
+            <div class="form-group">
+              <label for="inc-wallet">Destination Wallet</label>
+              <select id="inc-wallet" required></select>
+            </div>
+            <div class="form-group">
+              <label for="inc-notes">Notes (optional)</label>
+              <textarea id="inc-notes" rows="2" placeholder="Additional details"></textarea>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Save Income</button>
+            </div>
+          </form>
+
+          <!-- Transfer Form -->
+          <form id="transfer-form" class="stack-form hidden">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="trf-amount">Amount (Rs.)</label>
+                <input type="number" id="trf-amount" step="0.01" min="0.01" required placeholder="0.00" />
+              </div>
+              <div class="form-group">
+                <label for="trf-date">Date</label>
+                <input type="date" id="trf-date" required />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="trf-from-wallet">From Wallet</label>
+                <select id="trf-from-wallet" required></select>
+              </div>
+              <div class="form-group">
+                <label for="trf-to-wallet">To Wallet</label>
+                <select id="trf-to-wallet" required></select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="trf-description">Description</label>
+              <input type="text" id="trf-description" placeholder="e.g. Top up eSewa from Cash" />
+            </div>
+            <div class="form-group">
+              <label for="trf-notes">Notes (optional)</label>
+              <textarea id="trf-notes" rows="2" placeholder="Additional details"></textarea>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Record Transfer</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- WALLETS -->
+      <section id="view-wallets" class="view-section hidden">
+        <div class="section-header">
+          <div>
+            <h2>Wallets</h2>
+            <p class="muted">Balances calculated from opening balance and transaction history.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Add New Wallet</h3>
+          </div>
+          <form id="add-wallet-form" class="inline-form">
+            <div class="form-group">
+              <label for="new-wallet-name">Wallet Name</label>
+              <input type="text" id="new-wallet-name" required placeholder="e.g. Bank Account" />
+            </div>
+            <div class="form-group">
+              <label for="new-wallet-opening">Opening Balance (Rs.)</label>
+              <input type="number" id="new-wallet-opening" step="0.01" min="0" value="0" required />
+            </div>
+            <div class="form-group form-group-btn">
+              <button type="submit" class="btn btn-primary">Add Wallet</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>All Wallets</h3>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Wallet</th>
+                  <th class="text-right">Opening</th>
+                  <th class="text-right">Income</th>
+                  <th class="text-right">Expenses</th>
+                  <th class="text-right">Transfers In</th>
+                  <th class="text-right">Transfers Out</th>
+                  <th class="text-right">Current Balance</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="wallets-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="wallet-history-panel" class="panel hidden">
+          <div class="panel-header">
+            <h3 id="wallet-history-title">Wallet History</h3>
+            <button type="button" id="close-wallet-history-btn" class="btn btn-secondary btn-sm">Close</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Description</th>
+                  <th>Category</th>
+                  <th>Type</th>
+                  <th class="text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="wallet-history-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TRANSACTION HISTORY -->
+      <section id="view-history" class="view-section hidden">
+        <div class="section-header">
+          <div>
+            <h2>Transaction History</h2>
+            <p class="muted">Search, filter, edit, or delete transactions.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="filter-bar">
+            <div class="form-group">
+              <label for="hist-search">Search</label>
+              <input type="search" id="hist-search" placeholder="Description, category, notes..." />
+            </div>
+            <div class="form-group">
+              <label for="hist-month">Month</label>
+              <select id="hist-month"></select>
+            </div>
+            <div class="form-group">
+              <label for="hist-category">Category</label>
+              <select id="hist-category"></select>
+            </div>
+            <div class="form-group">
+              <label for="hist-wallet">Wallet</label>
+              <select id="hist-wallet"></select>
+            </div>
+            <div class="form-group">
+              <label for="hist-type">Type</label>
+              <select id="hist-type">
+                <option value="all">All types</option>
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+                <option value="transfer">Transfer</option>
+              </select>
+            </div>
+            <div class="form-group form-group-btn">
+              <button type="button" id="hist-reset-btn" class="btn btn-secondary">Reset</button>
+            </div>
+          </div>
+
+          <div id="hist-summary" class="history-summary"></div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Description</th>
+                  <th>Category</th>
+                  <th>Wallet</th>
+                  <th>Type</th>
+                  <th class="text-right">Amount</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ANALYTICS -->
+      <section id="view-analytics" class="view-section hidden">
+        <div class="section-header">
+          <div>
+            <h2>Analytics</h2>
+            <p class="muted">Expenditure and income metrics across custom periods.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="analytics-filters">
+            <div class="pill-group" role="group" aria-label="Date range presets">
+              <button type="button" class="pill-btn" data-range="today">Today</button>
+              <button type="button" class="pill-btn" data-range="week">This Week</button>
+              <button type="button" class="pill-btn active" data-range="month">This Month</button>
+              <button type="button" class="pill-btn" data-range="last_month">Last Month</button>
+              <button type="button" class="pill-btn" data-range="all">All Time</button>
+              <button type="button" class="pill-btn" data-range="custom">Custom Range</button>
+            </div>
+            <div id="custom-range-inputs" class="custom-range hidden">
+              <label>
+                <span>From</span>
+                <input type="date" id="analytics-start-date" />
+              </label>
+              <label>
+                <span>To</span>
+                <input type="date" id="analytics-end-date" />
+              </label>
+              <button type="button" id="analytics-apply-custom" class="btn btn-primary btn-sm">Apply</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-grid stats-grid-5">
+          <div class="stat-card">
+            <span class="stat-label">Spent This Month</span>
+            <span id="ana-spent-month" class="stat-value text-expense">Rs. 0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Spent This Week</span>
+            <span id="ana-spent-week" class="stat-value text-expense">Rs. 0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Spent Today</span>
+            <span id="ana-spent-today" class="stat-value text-expense">Rs. 0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Income This Month</span>
+            <span id="ana-income-month" class="stat-value text-income">Rs. 0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Avg Daily Spend (Range)</span>
+            <span id="ana-avg-daily" class="stat-value">Rs. 0</span>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Daily Expenditure</h3>
+              <span id="ana-range-label" class="muted small">This Month</span>
+            </div>
+            <div id="ana-daily-chart" class="chart-box"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Spending by Category</h3>
+              <span id="ana-range-total" class="muted small">Rs. 0</span>
+            </div>
+            <div id="ana-category-breakdown" class="breakdown-list"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Edit Transaction Modal -->
+  <div id="edit-tx-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-tx-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="edit-tx-title">Edit Transaction</h3>
+        <button type="button" class="modal-close" id="close-edit-tx-modal" aria-label="Close">x</button>
+      </div>
+      <div id="edit-tx-alert" class="alert hidden" role="alert"></div>
+      <form id="edit-tx-form" class="stack-form">
+        <input type="hidden" id="edit-tx-id" />
+        <input type="hidden" id="edit-tx-type" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-tx-amount">Amount (Rs.)</label>
+            <input type="number" id="edit-tx-amount" step="0.01" min="0.01" required />
+          </div>
+          <div class="form-group">
+            <label for="edit-tx-date">Date</label>
+            <input type="date" id="edit-tx-date" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="edit-tx-description">Description</label>
+          <input type="text" id="edit-tx-description" required />
+        </div>
+        <div id="edit-tx-category-group" class="form-group">
+          <label for="edit-tx-category">Category</label>
+          <select id="edit-tx-category"></select>
+        </div>
+        <div id="edit-tx-single-wallet-group" class="form-group">
+          <label for="edit-tx-wallet">Wallet</label>
+          <select id="edit-tx-wallet"></select>
+        </div>
+        <div id="edit-tx-transfer-wallets-group" class="form-row hidden">
+          <div class="form-group">
+            <label for="edit-tx-from-wallet">From Wallet</label>
+            <select id="edit-tx-from-wallet"></select>
+          </div>
+          <div class="form-group">
+            <label for="edit-tx-to-wallet">To Wallet</label>
+            <select id="edit-tx-to-wallet"></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="edit-tx-notes">Notes (optional)</label>
+          <textarea id="edit-tx-notes" rows="2"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancel-edit-tx-btn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="delete-tx-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-tx-title">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="delete-tx-title">Delete Transaction</h3>
+        <button type="button" class="modal-close" id="close-delete-tx-modal" aria-label="Close">x</button>
+      </div>
+      <p id="delete-tx-summary" class="modal-body-text"></p>
+      <div class="modal-footer">
+        <button type="button" id="cancel-delete-tx-btn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="confirm-delete-tx-btn" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Wallet Modal -->
+  <div id="edit-wallet-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-wallet-title">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="edit-wallet-title">Edit Wallet</h3>
+        <button type="button" class="modal-close" id="close-edit-wallet-modal" aria-label="Close">x</button>
+      </div>
+      <div id="edit-wallet-alert" class="alert hidden" role="alert"></div>
+      <form id="edit-wallet-form" class="stack-form">
+        <input type="hidden" id="edit-wallet-id" />
+        <div class="form-group">
+          <label for="edit-wallet-name">Wallet Name</label>
+          <input type="text" id="edit-wallet-name" required />
+        </div>
+        <div class="form-group">
+          <label for="edit-wallet-opening">Opening Balance (Rs.)</label>
+          <input type="number" id="edit-wallet-opening" step="0.01" min="0" required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancel-edit-wallet-btn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Wallet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
